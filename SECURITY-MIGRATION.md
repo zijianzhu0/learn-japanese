@@ -64,7 +64,7 @@ fi
 stage=(docker compose -p "${STAGE:?}" --env-file "${ENV_FILE:?}" -f docker-compose.yml)
 "${stage[@]}" config -q
 "${stage[@]}" build web
-"${stage[@]}" run --rm --no-deps --user 0 --cap-add CHOWN \
+"${stage[@]}" run --rm --no-deps --user 0 --cap-add CHOWN --cap-add DAC_OVERRIDE \
   -v "$snapshot/content:/import:ro" web sh -ec '
     cp -R /import/. /content/
     chown -R 1000:1000 /content
