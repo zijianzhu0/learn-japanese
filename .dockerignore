@@ -1,7 +1,3 @@
-.git
-__pycache__/
-*.pyc
-.DS_Store
 .env
 .env.*
 **/.env
@@ -13,3 +9,7 @@ videos/
 *.pem
 *.key
 **/auth.json
+.git
+__pycache__/
+*.pyc
+.DS_Store

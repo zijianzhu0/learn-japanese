@@ -2,7 +2,7 @@ services:
   web:
     build: .
     ports:
-      - "127.0.0.1:8765:8765"
+      - "127.0.0.1:${WEB_PORT:-8765}:8765"
     environment:
       VOICEVOX_BASE_URL: "http://voicevox:50021"
       CONTENT_DIR: "/content/articles"
@@ -27,7 +27,7 @@ services:
   voicevox:
     image: voicevox/voicevox_engine:cpu-latest
     ports:
-      - "127.0.0.1:50021:50021"
+      - "127.0.0.1:${VOICEVOX_PORT:-50021}:50021"
     logging:
       driver: "none"
 
