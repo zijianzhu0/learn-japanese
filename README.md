@@ -24,8 +24,12 @@ A local Japanese learning board with furigana, sentence highlighting, browser sp
 
 ## Run
 
+**Existing installations** should follow [the migration and rollback guide](SECURITY-MIGRATION.md)
+before replacing a container. Compose now defaults to owner-only Cloudflare Access.
+For an isolated development machine without a reverse proxy, use the explicit local mode below.
+
 ```bash
-docker compose up --build
+ACCESS_MODE=local docker compose up --build
 ```
 
 The web container logs print the URL to open.
@@ -118,7 +122,7 @@ export DEEPSEEK_API_KEY='your-key'
 docker compose up --build
 ```
 
-For Docker Compose, a local `.env` file containing `DEEPSEEK_API_KEY=your-key` works too. You may override the default `deepseek-chat` model with `DEEPSEEK_AGENT_MODEL`. Choose **DeepSeek API** from the provider selector in `publish.html`; the server sends requests to DeepSeek and keeps the key private. The selection is explicit, so a failed Codex request never unexpectedly incurs DeepSeek API usage.
+For Docker Compose, use the optional `compose.deepseek.yaml` overlay and supply `DEEPSEEK_API_KEY` privately. You may override the default `deepseek-chat` model with `DEEPSEEK_AGENT_MODEL`. Choose **DeepSeek API** from the provider selector in `publish.html`; the server sends requests to DeepSeek and keeps the key private. The selection is explicit, so a failed Codex request never unexpectedly incurs DeepSeek API usage.
 
 There is also a browser UI at:
 

@@ -13,7 +13,19 @@ RUN npm install --global @openai/codex
 
 WORKDIR /app
 
-COPY . .
+RUN pip install --no-cache-dir 'PyJWT[crypto]>=2.10.1,<3' \
+    && useradd --create-home --uid 1000 reader \
+    && mkdir -p /content/articles /content/state /content/videos \
+    && chown -R reader:reader /content
+
+COPY server/ server/
+COPY scripts/ scripts/
+COPY templates/ templates/
+COPY data/ data/
+COPY assets/ assets/
+COPY *.html favicon.svg ./
+
+USER reader
 
 ENV HOST=0.0.0.0
 ENV PORT=8765

@@ -21,6 +21,7 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 if str(PROJECT_DIR) not in sys.path:
     sys.path.insert(0, str(PROJECT_DIR))
 
+from server.access import Access
 from scripts import article_store, generate_site
 from scripts.render_video import (
     DEFAULT_VOICEVOX_TIMEOUT,
@@ -58,10 +59,11 @@ CODEX_AGENT_TIMEOUT_SECONDS = 300
 CODEX_ARTICLE_AGENT_MODEL = "gpt-5.6-terra"
 DEEPSEEK_AGENT_MODEL = os.environ.get("DEEPSEEK_AGENT_MODEL", "deepseek-chat")
 DEEPSEEK_API_URL = os.environ.get("DEEPSEEK_API_URL", "https://api.deepseek.com/chat/completions")
-VIDEO_OUTPUT_DIR = PROJECT_DIR / "videos"
-FLASHCARD_PROGRESS_PATH = PROJECT_DIR / "data" / "flashcard-progress.json"
+STATE_DIR = Path(os.environ.get("STATE_DIR", PROJECT_DIR / "data"))
+VIDEO_OUTPUT_DIR = Path(os.environ.get("VIDEO_OUTPUT_DIR", PROJECT_DIR / "videos"))
+FLASHCARD_PROGRESS_PATH = STATE_DIR / "flashcard-progress.json"
 FLASHCARD_PROGRESS_LOCK = threading.Lock()
-VOICE_SETTINGS_PATH = PROJECT_DIR / "data" / "voice-settings.json"
+VOICE_SETTINGS_PATH = STATE_DIR / "voice-settings.json"
 VOICE_SETTINGS_LOCK = threading.Lock()
 RUNTIME_ARTICLE_CONTENT_DIR = article_store.content_dir()
 
@@ -69,6 +71,44 @@ RUNTIME_ARTICLE_CONTENT_DIR = article_store.content_dir()
 class LearnJapaneseHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, directory: str | None = None, **kwargs):
         super().__init__(*args, directory=str(PROJECT_DIR), **kwargs)
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        if not self.server.access.allows(self.headers):
+            self.send_error(403)
+            return False
+        return True
+
+    def send_head(self):
+        # SimpleHTTPRequestHandler uses this for both static GET and HEAD.
+        path = parse.unquote(parse.urlsplit(self.path).path)
+        parts = path.split("/")
+        public_pages = {"/index.html", "/ebook.html", "/flashcards.html",
+                        "/ig-videos.html", "/publish.html", "/favicon.svg",
+                        "/data/video-quizzes.json"}
+        target = None
+        if path in public_pages:
+            target = PROJECT_DIR / path[1:]
+        elif len(parts) == 3 and parts[0] == "" and not parts[2].startswith("."):
+            suffix = Path(parts[2]).suffix.lower()
+            if parts[1] == "assets" and suffix in {".js", ".css", ".jpg", ".png", ".svg"}:
+                target = PROJECT_DIR / "assets" / parts[2]
+            elif parts[1] == "videos" and suffix == ".mp4":
+                target = VIDEO_OUTPUT_DIR / parts[2]
+        if (not target or "\x00" in path or "\\" in path or target.is_symlink()
+                or target.parent.is_symlink() or not target.is_file()):
+            self.send_error(404)
+            return None
+        self.static_file = target
+        return super().send_head()
+
+    def translate_path(self, path):
+        return str(self.static_file)
+
+    def list_directory(self, path):
+        self.send_error(404)
+        return None
 
     def log_message(self, format: str, *args) -> None:
         return
@@ -1691,7 +1731,10 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     args = parser.parse_args()
 
+    local = args.host in {"127.0.0.1", "localhost", "::1"}
+    access = Access(os.environ.get("ACCESS_MODE", "local" if local else "cloudflare"))
     server = ThreadingHTTPServer((args.host, args.port), LearnJapaneseHandler)
+    server.access = access
     print(f"Open {public_site_url(args.host, args.port)}", flush=True)
     try:
         server.serve_forever()

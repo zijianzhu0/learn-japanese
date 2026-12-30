@@ -1,0 +1,5 @@
+services:
+  web:
+    environment:
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?Set DEEPSEEK_API_KEY}
+      DEEPSEEK_AGENT_MODEL: ${DEEPSEEK_AGENT_MODEL:-deepseek-chat}

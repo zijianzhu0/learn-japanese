@@ -2,26 +2,32 @@ services:
   web:
     build: .
     ports:
-      - "127.0.0.1:8765:8765"
+      - "127.0.0.1:${WEB_PORT:-8765}:8765"
     environment:
       VOICEVOX_BASE_URL: "http://voicevox:50021"
       CONTENT_DIR: "/content/articles"
-      # Optional backup publishing agent. Set this in the host environment or a local .env file.
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
-      DEEPSEEK_AGENT_MODEL: ${DEEPSEEK_AGENT_MODEL:-deepseek-chat}
+      ACCESS_MODE: ${ACCESS_MODE:-cloudflare}
+      ACCESS_TEAM: ${ACCESS_TEAM:-}
+      ACCESS_AUD: ${ACCESS_AUD:-}
+      ACCESS_ORIGIN: ${ACCESS_ORIGIN:-}
+      ACCESS_EMAIL: ${ACCESS_EMAIL:-}
+      STATE_DIR: /content/state
+      VIDEO_OUTPUT_DIR: /content/videos
+      AUDIO_CACHE_DIR: /tmp/voicevox
+      QWEN_AUDIO_CACHE_DIR: /tmp/qwen
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     volumes:
-      - .:/app
       - learn_japanese_content:/content
-      # Reuse the OpenAI/ChatGPT sign-in created with `codex login` on the host.
-      # Set CODEX_AUTH_FILE if the credentials live somewhere else.
-      - ${CODEX_AUTH_FILE:-${HOME}/.codex/auth.json}:/root/.codex/auth.json:ro
     depends_on:
       - voicevox
 
   voicevox:
     image: voicevox/voicevox_engine:cpu-latest
     ports:
-      - "127.0.0.1:50021:50021"
+      - "127.0.0.1:${VOICEVOX_PORT:-50021}:50021"
     logging:
       driver: "none"
 
