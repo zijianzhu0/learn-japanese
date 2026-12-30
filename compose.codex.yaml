@@ -1,0 +1,10 @@
+# Opt in only with a dedicated, restricted account.
+services:
+  web:
+    volumes:
+      - type: bind
+        source: ${CODEX_AUTH_FILE:?Set CODEX_AUTH_FILE to a dedicated auth file}
+        target: /home/reader/.codex/auth.json
+        read_only: true
+        bind:
+          create_host_path: false

@@ -2,3 +2,14 @@
 __pycache__/
 *.pyc
 .DS_Store
+.env
+.env.*
+**/.env
+**/.env.*
+data/flashcard-progress.json
+data/voice-settings.json
+.generated_audio/
+videos/
+*.pem
+*.key
+**/auth.json
